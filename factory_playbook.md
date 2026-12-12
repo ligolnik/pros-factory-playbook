@@ -139,6 +139,18 @@ Sections:
 
 **[GENERAL]** Let documents read the print log. Each part's drawing can then stamp itself PRELIMINARY, PRINTING or FINAL.
 
+### 2.5 Ship the print file with a real assembly view
+
+**[GENERAL]** Make the print file show the finished machine too, not only the plates. A slicer project can carry a second pose for every object, its place in the assembly. Then the person who prints opens one file and sees both what goes on each plate and how the parts go together.
+
+**[GENERAL]** Compute that assembly pose; never place parts by hand. Each part's assembly transform is its pose in the machine composed with the inverse of its print pose, plus any offset the project writer applies to the stored mesh.
+
+**[GENERAL]** Verify the assembly by reading it back. Rebuild the whole machine from the print file alone and compare every part with the builders' own assembled meshes, in a test that fails on any error. The plates must be unchanged, so the slicer sees the same file as before.
+
+<!-- assembly -->
+
+**[PRÖS-EXAMPLE]** In Bambu Studio this is the Assembly View. The 3mf's `Metadata/model_settings.config` holds one `assemble_item` per object, and its `transform` is 12 numbers: a 3 × 4 matrix, column by column. The project writer stores each mesh centred on its own bounding box, so the transform is: world pose at LOAD × inverse(print pose to plate place) × translate(box centre). The print planner writes it for every printed part. Parts with no place in the press keep their plate pose. A test rebuilds the press from the 3mf and compares it with the viewer meshes: 0.0 mm error on every part. The person's first reaction: "assembly looks amazing".
+
 ## 3. Quality gates
 
 ### 3.1 Code gates
@@ -293,6 +305,7 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 |---|---|---|---|
 | Bambu Studio | 02.09 | Slicing on the command line: `BambuStudio --slice 0 --outputdir <dir> <project.3mf>`; time from `result.json` (`total_predication`, seconds), grams from `filaments[].total_used_g` | Build projects from a template saved by Studio for the same printer, so filament slots and presets are right. A Studio save changes the file's hash: record which save was printed |
 | A project writer script | in-house | Turns part meshes plus slot numbers into a Studio project with process overrides | Keep per-plate overrides as recorded edits so the GUI keeps them |
+| Studio Assembly View | 02.09 | Shows the parts built into the machine, from the same project file | Set every object's `assemble_item` transform (section 2.5); it stores each mesh centred on its box, so include that offset. Test it by rebuilding the assembly from the file |
 
 ### 5.6 AI services
 
