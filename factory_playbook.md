@@ -184,7 +184,9 @@ Sections:
 
 **[GENERAL]** Count a weight or time saving only after the real slicer confirms it.
 
-**[PRÖS-EXAMPLE]** A lightweight lattice in the rails looked lighter but sliced heavier and slower, so it was dropped.
+**[GENERAL]** Compare grams and minutes, before and after. Never estimate a saving from the volume removed. In a narrow plate, the wall loops round each window put back what the window takes out.
+
+**[PRÖS-EXAMPLE]** Triangle windows in the rails' 11 mm wide band looked lighter. Sliced at 3 walls, one plate lost 0.2 g and the other gained 0.5 g, and they took 19 and 10 minutes longer. The windows were dropped. Lower infill on the same kind of part saved far more.
 
 ### 3.4 Blind reviews
 
@@ -236,7 +238,8 @@ Ask for every guess, assumption and pair of conflicting answers as a finding.
 |---|---|
 | A Ø10 printed dowel in a printed hole: snug with no extra clearance | Press fit 0.00 mm |
 | The same dowel in holes 0.10 / 0.20 / 0.30 looser: 0.10 had a tiny play and came off nicely | Slip fit 0.10 mm per side |
-| Dovetails at several clearances | 0.20 mm |
+| Dovetail rail with a sliding shoe: 0.15 best, 0.20 and 0.25 shake | 0.15 mm per side |
+| Dovetail key dropped into a socket from above: 0.20 has slight play, 0.30 and 0.40 are looser | 0.20 mm per side |
 | Printed M12 thumb bolts and gantry bolts | Kept as the production thread |
 
 ### 4.2 Records
@@ -367,7 +370,7 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 
 **[GENERAL] Give every snap feature a lead-in.** Strain alone doesn't predict whether a snap can be pushed on. Square tips meeting a square face just jam, whatever the strain.
 - Add about 0.5 × 45° on both mating edges.
-- Evidence: a clip at only 1.1 % strain had to be pried on by hand. With 0.5 × 45° lead-ins the model predicts about 14 N to push it on.
+- Evidence: a snap-on part at only 1.1 % strain had to be pried on by hand. With 0.5 × 45° lead-ins the model predicts about 14 N to push it on.
 
 **[GENERAL] Print roofs that support themselves.** A bridged tunnel roof sagged and made a slot too tight for the part that had to enter it. Use a pointed (teardrop) roof on horizontal holes and slots.
 
