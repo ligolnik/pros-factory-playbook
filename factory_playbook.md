@@ -43,6 +43,15 @@ Sections:
 
 **[PRÖS-EXAMPLE]** The crew was nine agents: four module owners (`base`, `carrier`, `gantry`, `molds`), a checker, a drawings agent, a testkit agent, a viewer agent and a coordinator. A second AI product (Codex) was used for the blind reviews and as an automated pull-request reviewer on the kit repository.
 
+**[GENERAL]** Split geometry from checking when one model is better at each. One agent writes the geometry. Another briefs it, slices the result, looks at it from every side, and shows it to the person. The maker never signs off its own part.
+
+**[GENERAL]** Test an agent's sandbox before you rely on it. A sandboxed agent may be unable to open desktop apps, run the slicer or reach the coordinator.
+
+- Give it the network or socket access that its reports need, and send one test message.
+- Say in the brief who opens files for the person and who slices.
+
+Evidence: reports from two sandboxed agents never arrived. With network access switched on, messages came through. Desktop apps stayed blocked, so the coordinator opens files for them.
+
 ### 1.2 Briefs
 
 **[GENERAL]** Brief every task in a file, never only in a chat message. A brief file can be reread after a context reset and quoted in a report, and the coordinator can reuse it as a template.
@@ -120,6 +129,15 @@ Sections:
 ### 2.2 Fix the generator, never the output
 
 **[GENERAL]** Never edit a generated file (PDF, print project, HTML). Fix the generator and rebuild. A hand edit is lost at the next rebuild and hides the bug from the tests.
+
+**[GENERAL]** Make one exception for the person's own edits in the slicer, such as painted supports. They are input, so carry them into the next build:
+
+1. Before a rebuild, check whether the project file changed since you wrote it, and whether it holds painted supports.
+2. Back it up under a dated name.
+3. Copy the paint onto the new mesh by matching triangle corners (within 0.01 mm here), and report every painted triangle that was lost.
+4. Tell the person to close and reopen the file. A slicer window that still holds the old build can save it over the new one.
+
+Evidence: a save from a stale window silently dropped a newer fix and a whole test plate.
 
 **[GENERAL]** When a review finds a wrong number in a document, add a test that ties that number to its source, so it can't drift again.
 
@@ -392,6 +410,7 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 |---|---|---|---|
 | Bambu Studio | 02.09 | Slicing on the command line: `BambuStudio --slice 0 --outputdir <dir> <project.3mf>`; time from `result.json` (`total_predication`, seconds), grams from `filaments[].total_used_g` | Build projects from a template saved by Studio for the same printer, so filament slots and presets are right. A Studio save changes the file's hash: record which save was printed |
 | A project writer script | in-house | Turns part meshes plus slot numbers into a Studio project with process overrides | Keep per-plate overrides as recorded edits so the GUI keeps them |
+| Infill combination (a Studio process setting) | 02.09 | Prints sparse infill once every few layers to save time. On by default here | Leave it off for vase mode and for parts with no sparse infill. Slice both ways to see the saving |
 | Studio Assembly View | 02.09 | Shows the parts built into the machine, from the same project file | Set every object's `assemble_item` transform (section 2.5); it stores each mesh centred on its box, so include that offset. Test it by rebuilding the assembly from the file |
 
 ### 5.6 AI services
@@ -399,7 +418,7 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 | Service | Used for | Rules |
 |---|---|---|
 | Coding agents (one per role) | All design, checks and documents | One owner per file; briefs and reports as files |
-| A second model (Codex) | Blind reviews; automated pull-request review | Give it only the document under test |
+| A second model (Codex) | Blind reviews; automated pull-request review; part geometry on some later work | For a review, give it only the document under test. For geometry, another agent slices and checks (section 1.1) |
 | Image models: OpenAI image edits (gpt-image) and Google Gemini flash image | AI-styled brochure pictures from the project's own renders | Send only your own render: no text, paths or names. Caption results "AI-styled render". Keys as in section 6.2 |
 
 ## 6. Safety and hygiene
@@ -425,6 +444,14 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 ### 6.3 Memory and processes
 
 **[GENERAL]** Run heavy jobs (booleans on dense meshes, slicing, sweeps, test suites) under a watchdog that kills the process tree above a memory cap (4 GB here) and reports the peak.
+
+**[GENERAL]** Build the watchdog into the run itself. An agent waiting on its own runaway test can't read a message telling it to stop, and another agent may not be allowed to kill it.
+
+**[GENERAL]** Measure the memory footprint, not only the resident size. On macOS the resident size leaves out compressed and swapped pages.
+
+**[GENERAL]** Keep geometry tests small: plain fixtures without printed threads, one test at a time, and per-layer checks on the feature's own region at a few heights.
+
+**[PRÖS-EXAMPLE]** One test run grew to 20 GB, and the next to 25 GB, on a 24 GB computer, within about 90 seconds. The shared fixtures carried printed threads, about 3 million triangles, and the gap queries reached too far. The person had to stop the run by hand.
 
 **[GENERAL]** Run one heavy process at a time on a shared machine.
 
@@ -636,6 +663,7 @@ Before a file is trusted:
 - [ ] Unit tests pass for every builder touched
 - [ ] Motion sweep: 0 collisions; assembly replay: 0 failed steps
 - [ ] Stack-up re-run if any clearance changed
+- [ ] Edited meshes: edges traced end to end, diff against the last good mesh clean
 - [ ] Sliced; time and grams recorded
 - [ ] Generated documents rebuilt; every page rendered and looked at
 - [ ] Text guard clean on every shareable output
@@ -644,6 +672,9 @@ Before a print:
 
 - [ ] Every joint with an already printed part uses a fit proven on a coupon
 - [ ] No span with more than one tight key
+- [ ] Gcode read for support columns, bed contact, balance, infill and flat tops (section 3.3)
+- [ ] Supports touch hidden faces only, with an interface that releases
+- [ ] The person's own slicer edits carried over
 - [ ] The person has approved the plate
 
 After a print:
