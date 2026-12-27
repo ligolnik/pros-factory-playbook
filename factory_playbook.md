@@ -178,6 +178,18 @@ Sections:
 
 **[GENERAL]** Run a tolerance stack-up over every chain of gaps, worst case and statistical. Look for loops where two fits fight each other (over-constraint).
 
+**[GENERAL]** After any boolean fill or trim, check the edit the way the person will: closely, along its whole length.
+
+- Trace every long edge from end to end in small steps (0.25 mm here). Its profile must stay the same, except where it meets a designed end face.
+- Diff the part against the last good mesh. Material added outside the intended region is a bug.
+- Confirm that the surfaces proven on a test print have not changed.
+
+Evidence: checks that compared whole cross-sections and skipped the ends missed strips standing 0.2 mm proud, a 0.4 mm groove, and an edge that went from rounded to square. The person found them in the slicer preview.
+
+**[GENERAL]** Prove that every overlap check can fail. Plant a known overlap in a test and require the check to find it.
+
+**[PRÖS-EXAMPLE]** With manifold3d 3.0.1, a part already used in an evaluated union later intersected as empty, so the overlap checks after the union saw nothing. The fix was to union copies, check pairs, and keep a planted-overlap test.
+
 **[PRÖS-EXAMPLE]** The assembly replay found that the manual slid one part on from the front through 11,191 mm³ of another part. The fix was to slide it on from the rear. It also found a plunger that could not go in from below with the beam on: 196 mm needed, 187 mm free.
 
 ### 3.3 Slice to verify
@@ -187,6 +199,22 @@ Sections:
 **[GENERAL]** Compare grams and minutes, before and after. Never estimate a saving from the volume removed. In a narrow plate, the wall loops round each window put back what the window takes out.
 
 **[PRÖS-EXAMPLE]** Triangle windows in the rails' 11 mm wide band looked lighter. Sliced at 3 walls, one plate lost 0.2 g and the other gained 0.5 g, and they took 19 and 10 minutes longer. The windows were dropped. Lower infill on the same kind of part saved far more.
+
+**[GENERAL]** Treat "it slices" and "it will stand up" as two separate claims, and prove each one. A slicer can accept a plate that falls over.
+
+**[GENERAL]** Read these from the sliced gcode before handing over a plate:
+
+1. **Support columns:** the height of each column against its narrowest width. Fail anything taller than about 3 times its width. That limit was chosen, not tested.
+2. **Bed contact:** the area of the first layer, and the part's narrowest section near the bed.
+3. **Balance:** how far the centre of mass sits outside the footprint.
+4. **Support contact:** supports touch hidden faces only, and hold the part from near the bed up.
+5. **Infill:** sparse infill is present at mid height wherever a wall has a gap between its shells.
+6. **Flat tops:** count the layers that carry top surface over each area meant to be flat. More than one is a fail.
+
+- Evidence: a lone 9 × 9 mm grid-support column 60 mm tall fell over mid-print and lost the plate. The slicer gave no useful warning, and the checks for islands and contact passed.
+- Evidence: two braced one-wall towers, 54 mm tall and 19.5 mm at the narrowest (2.8 to 1), held on the reprint.
+
+**[GENERAL]** Read a failed print from the timelapse frame by frame. The first layer that moves shows the cause; the wreck shows only the end.
 
 ### 3.4 Blind reviews
 
@@ -438,6 +466,60 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 **[GENERAL] Hold sliding dovetails up and down.** A dovetail that slides in from above stops sideways pull-out only. Add a floor, a ceiling or a retainer where the parts must not lift apart.
 - Evidence: the carrier came apart when lifted off its rails, because its tray keys were free upward in the shoe sockets.
 
+**[GENERAL] Close the load path of every latch, gate and catch.** Something must stop the moving piece from backing away from the load.
+- Evidence: a latch printed in place turned freely but pulled out of its wall. The groove that held it was mostly cut away by windows. Check every cut that crosses a retaining groove.
+- Evidence: a click ridge on a loose barrel didn't click, because the barrel moved sideways around it. Centre the part first, or use two opposed teeth.
+- Evidence: a sliding gate ran straight through its slot when the mating part was out. Give it its own end stops and a finger grip.
+
+**[GENERAL] Grow features out of the wall at 45°.** A lug or plate that sticks out of a wall must ramp out of it, never start in mid-air. Check the tallest and deepest variants of a parametric part.
+- Ramp each feature separately: one hull over two lugs bridged the space between them.
+- Run the motion checks again. A ramp can block a moving part.
+
+**[GENERAL] Keep floors and ledges lean.** Make them no thicker than the load needs, and compare them with parts already proven.
+- Evidence: a full 4.0 mm support floor was judged too heavy on infill. Proven floors for similar loads were 2.0 to 3.2 mm.
+
+**[GENERAL] Reuse a proven lattice.** When a printed lattice wall turns out strong and light, measure it and keep it as a shared function. Keep its print direction too, so the hole roofs still support themselves.
+
+**[GENERAL] Join splits that serve no purpose.** Before keeping a split in a part, check that it helps printing or assembly. If it doesn't, print one piece.
+
+**[GENERAL] Print visible curved faces standing.** A curved face printed flat shows its layers as steps. Printed as a wall, it is smooth. Put the seam on the hidden side.
+
+**[GENERAL] Let a standing part stand on its own flat face.** Search the poses for one with a flat face on the bed and the centre of mass over it. Never let a tall part rest on a support interface alone.
+- Evidence: a thin curved part tipped back 35° onto supports came off them mid-print. Another pose gave it its own 59 mm² edge to stand on.
+
+**[GENERAL] Choose a tall part's pose by balance first, finish second.** Compare how far the centre of mass sits from the base, and how wide the part is in its first 20 mm.
+- Evidence: a tall part stood on a contact of about 1.5 mm², with its centre of mass 56 mm outside it. It failed three ways: it swayed on tree supports, its tip came off the bed, and with a pad added it tore off the pad at about 89 mm.
+- Evidence: turned to the opposite end, the same part had about half that offset and a wide section by 6 mm. It printed well.
+
+**[GENERAL] Brace a tall part on a small foot from both sides.** Tree supports push up but don't brace sideways, and their trunks crowd out the brim. Use together:
+- normal (grid) supports under the hidden faces, starting near the bed;
+- an outer brim of 8 to 10 mm;
+- a sacrificial pad modelled as part of the object and fused to the tip (16 × 16 × 0.8 mm here);
+- a slower speed (50 % here).
+
+The pad joint is still the weak link, so fix the pose first.
+
+**[GENERAL] Join the brim to a narrow foot.** Set the gap between brim and part to 0, and widen the foot if you can.
+- Evidence: a part that flares from a 5 mm foot to a 20 mm deep body fell twice at about 27 mm, peeled clean off a brim with a 0.1 mm gap. The fix in use is a reinforced foot, an 8 mm outer brim with no gap, and glue on the bed.
+
+**[GENERAL] Widen or brace slim supports.** Grid support is only as wide as the overhang above it, so a small overhang high up gets a tall, thin column. Model a tapered tower with a short support on top, change the pose, or split the part.
+
+**[GENERAL] Don't start a part on a tiny supported spot.** Give it a modelled post, and break-off ties to a foot. Add them as parts of the same object: as separate objects the slicer can refuse them for conflicting paths.
+- Evidence: a small part that started as two spots of about 0.5 and 1 mm² over a 0.28 mm support gap came off. With a post and ties it printed, and the extras snapped off well.
+
+**[GENERAL] Use a different plastic for the support interface on faces that must come clean.** PLA fuses to PLA.
+- Evidence: a PLA interface 0.2 mm under a PLA part fused across the whole supported face.
+- Evidence: a solid PETG interface with a top gap of 0 released cleanly. A support filament made for PLA is the other option. Keep the support's base in PLA and accept the filament changes.
+- Evidence: a PLA interface at a 0.28 mm gap gave a good result under two small overhangs. Keep it for faces where marks don't matter.
+
+**[GENERAL] Make flat tops truly flat.** A sculpted top that wanders by less than 1 mm crosses several layers and prints in patches. Rebuild the area flat on a layer boundary with a boolean cut and fill, then iron it. Moving vertices to a plane folded over 160 triangles.
+- Evidence: panels that wandered 0.4 to 1.0 mm put the top skin on 5 layers and printed blotchy.
+
+**[GENERAL] Tie the shells of a thick wall together.** Lightning infill grows only under top surfaces. In a wall printed as two shells with a gap, it can leave the shells unconnected. Use gyroid there.
+- Evidence: a wall sliced with 5 % lightning had no sparse infill from 32 to 210 mm. Gyroid tied it together for 62 g and 1h15 more.
+
+**[GENERAL] Keep a print-in-place mechanism in one object.** Make all its moving pieces parts of the same slicer object. As separate objects, the slicer drops each one to the plate.
+
 **[GENERAL] Use empty space on the bed.** Small hardware can print inside the open cells of a large frame part. One plate of hardware disappeared into the mold holder's cells.
 
 **[GENERAL] Split plates that are too long to risk.** An 18-hour plate became a 15h44m plate by moving the non-essential hardware elsewhere.
@@ -449,6 +531,8 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 - Evidence: honeycomb and triangle sheets were much stiffer and needed more heat. The extra heat warped the flat band before the centre formed.
 
 **[GENERAL] Put the decorative face toward the mold.** The face that touches the mold becomes the outside of the formed part. In a hollow mold, print the colour face down.
+
+**[GENERAL] Keep a proven mold's own numbers.** When a mold from elsewhere already forms well, keep its shape, its gap and its sheet thickness. Fit the machine to it with an adapter and per-mold settings, not with your own design rules.
 
 **[GENERAL] Don't publish heat times you haven't measured.** Give only the plastics' forming ranges and say the times are being measured.
 
