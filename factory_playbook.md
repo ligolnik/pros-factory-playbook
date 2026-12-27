@@ -1,6 +1,6 @@
 # The factory playbook: designing a physical product in code with a person and a crew of AI agents
 
-Edition 2026-12-11. Worked example: PRÖS, a desktop thermoforming press, 3D printed in PETG.
+Edition 2026-12-27. Worked example: PRÖS, a desktop thermoforming press, 3D printed in PETG.
 
 ## 0. How to use this file
 
