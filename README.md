@@ -9,7 +9,7 @@ The playbook is written so you can **point your own AI agent at it** and run the
 | File | What it is |
 |---|---|
 | [`factory_playbook.md`](factory_playbook.md) | The playbook. Give this file to your agent. |
-| [`factory_playbook.pdf`](factory_playbook.pdf) | The same playbook as a PDF to read (21 pages). |
+| [`factory_playbook.pdf`](factory_playbook.pdf) | The same playbook as a PDF to read (27 pages). |
 | [`example/PROS_factory_in_code.pdf`](example/PROS_factory_in_code.pdf) | The worked example: what the factory built and how (13 pages). |
 | [`example/mold_design_agent_spec.md`](example/mold_design_agent_spec.md) | An agent-facing design spec from the example. Every rule is labelled GATE, TARGET, DEFAULT or UNKNOWN, so an agent never invents a number. |
 

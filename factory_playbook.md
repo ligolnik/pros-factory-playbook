@@ -1,6 +1,6 @@
 # The factory playbook: designing a physical product in code with a person and a crew of AI agents
 
-Edition 2026-12-11. Worked example: PRÖS, a desktop thermoforming press, 3D printed in PETG.
+Edition 2026-12-27. Worked example: PRÖS, a desktop thermoforming press, 3D printed in PETG.
 
 ## 0. How to use this file
 
@@ -42,6 +42,15 @@ Sections:
 | Blind reviewer | A fresh model that sees only one output document and tries to use it | Anything else: it gets no code, no history |
 
 **[PRÖS-EXAMPLE]** The crew was nine agents: four module owners (`base`, `carrier`, `gantry`, `molds`), a checker, a drawings agent, a testkit agent, a viewer agent and a coordinator. A second AI product (Codex) was used for the blind reviews and as an automated pull-request reviewer on the kit repository.
+
+**[GENERAL]** Split geometry from checking when one model is better at each. One agent writes the geometry. Another briefs it, slices the result, looks at it from every side, and shows it to the person. The maker never signs off its own part.
+
+**[GENERAL]** Test an agent's sandbox before you rely on it. A sandboxed agent may be unable to open desktop apps, run the slicer or reach the coordinator.
+
+- Give it the network or socket access that its reports need, and send one test message.
+- Say in the brief who opens files for the person and who slices.
+
+Evidence: reports from two sandboxed agents never arrived. With network access switched on, messages came through. Desktop apps stayed blocked, so the coordinator opens files for them.
 
 ### 1.2 Briefs
 
@@ -121,6 +130,15 @@ Sections:
 
 **[GENERAL]** Never edit a generated file (PDF, print project, HTML). Fix the generator and rebuild. A hand edit is lost at the next rebuild and hides the bug from the tests.
 
+**[GENERAL]** Make one exception for the person's own edits in the slicer, such as painted supports. They are input, so carry them into the next build:
+
+1. Before a rebuild, check whether the project file changed since you wrote it, and whether it holds painted supports.
+2. Back it up under a dated name.
+3. Copy the paint onto the new mesh by matching triangle corners (within 0.01 mm here), and report every painted triangle that was lost.
+4. Tell the person to close and reopen the file. A slicer window that still holds the old build can save it over the new one.
+
+Evidence: a save from a stale window silently dropped a newer fix and a whole test plate.
+
 **[GENERAL]** When a review finds a wrong number in a document, add a test that ties that number to its source, so it can't drift again.
 
 **[PRÖS-EXAMPLE]** A blind review of the 42-sheet drawing set produced a list of ten items, mostly sheets that contradicted each other. The fixes went into the drawing generator and the owners' docstrings, with a test per fix where it could drift. Both PDFs were then rebuilt.
@@ -178,13 +196,43 @@ Sections:
 
 **[GENERAL]** Run a tolerance stack-up over every chain of gaps, worst case and statistical. Look for loops where two fits fight each other (over-constraint).
 
+**[GENERAL]** After any boolean fill or trim, check the edit the way the person will: closely, along its whole length.
+
+- Trace every long edge from end to end in small steps (0.25 mm here). Its profile must stay the same, except where it meets a designed end face.
+- Diff the part against the last good mesh. Material added outside the intended region is a bug.
+- Confirm that the surfaces proven on a test print have not changed.
+
+Evidence: checks that compared whole cross-sections and skipped the ends missed strips standing 0.2 mm proud, a 0.4 mm groove, and an edge that went from rounded to square. The person found them in the slicer preview.
+
+**[GENERAL]** Prove that every overlap check can fail. Plant a known overlap in a test and require the check to find it.
+
+**[PRÖS-EXAMPLE]** With manifold3d 3.0.1, a part already used in an evaluated union later intersected as empty, so the overlap checks after the union saw nothing. The fix was to union copies, check pairs, and keep a planted-overlap test.
+
 **[PRÖS-EXAMPLE]** The assembly replay found that the manual slid one part on from the front through 11,191 mm³ of another part. The fix was to slide it on from the rear. It also found a plunger that could not go in from below with the beam on: 196 mm needed, 187 mm free.
 
 ### 3.3 Slice to verify
 
 **[GENERAL]** Count a weight or time saving only after the real slicer confirms it.
 
-**[PRÖS-EXAMPLE]** A lightweight lattice in the rails looked lighter but sliced heavier and slower, so it was dropped.
+**[GENERAL]** Compare grams and minutes, before and after. Never estimate a saving from the volume removed. In a narrow plate, the wall loops round each window put back what the window takes out.
+
+**[PRÖS-EXAMPLE]** Triangle windows in the rails' 11 mm wide band looked lighter. Sliced at 3 walls, one plate lost 0.2 g and the other gained 0.5 g, and they took 19 and 10 minutes longer. The windows were dropped. Lower infill on the same kind of part saved far more.
+
+**[GENERAL]** Treat "it slices" and "it will stand up" as two separate claims, and prove each one. A slicer can accept a plate that falls over.
+
+**[GENERAL]** Read these from the sliced gcode before handing over a plate:
+
+1. **Support columns:** the height of each column against its narrowest width. Fail anything taller than about 3 times its width. That limit was chosen, not tested.
+2. **Bed contact:** the area of the first layer, and the part's narrowest section near the bed.
+3. **Balance:** how far the centre of mass sits outside the footprint.
+4. **Support contact:** supports touch hidden faces only, and hold the part from near the bed up.
+5. **Infill:** sparse infill is present at mid height wherever a wall has a gap between its shells.
+6. **Flat tops:** count the layers that carry top surface over each area meant to be flat. More than one is a fail.
+
+- Evidence: a lone 9 × 9 mm grid-support column 60 mm tall fell over mid-print and lost the plate. The slicer gave no useful warning, and the checks for islands and contact passed.
+- Evidence: two braced one-wall towers, 54 mm tall and 19.5 mm at the narrowest (2.8 to 1), held on the reprint.
+
+**[GENERAL]** Read a failed print from the timelapse frame by frame. The first layer that moves shows the cause; the wreck shows only the end.
 
 ### 3.4 Blind reviews
 
@@ -230,13 +278,24 @@ Ask for every guess, assumption and pair of conflicting answers as a finding.
 
 **[GENERAL]** Test fits in the material you will print the parts in. Different plastics come out tighter or looser.
 
+**[GENERAL]** Give a coupon the real surroundings: the fence, the wall or the neighbour that will hold the part. A bare coupon can pass while the real joint fails.
+
+**[GENERAL]** Test a flat insert with a full-width open frame, not a narrow strip.
+- Evidence: 6 mm strips turned in the pocket and felt loose, which misled the test. A 1.2 mm thick braced frame with a 5 mm rim gave the right answer.
+
+**[GENERAL]** Expect a deep pocket in a solid block to come out tighter than a short gauge ring. Add about 0.1 mm to the ring's diameter.
+- Evidence: a 16.3 mm ring was snug on a 16.3 mm item. The same size as a 15 mm deep pocket was tight, so the pocket was opened to 16.4 mm.
+
+**[GENERAL]** Print a short gauge before any part that takes hours, and keep the gauges. A labelled gauge tests the next part too.
+
 **[PRÖS-EXAMPLE]** Measured on coupons, then used everywhere:
 
 | Measured | Became |
 |---|---|
 | A Ø10 printed dowel in a printed hole: snug with no extra clearance | Press fit 0.00 mm |
 | The same dowel in holes 0.10 / 0.20 / 0.30 looser: 0.10 had a tiny play and came off nicely | Slip fit 0.10 mm per side |
-| Dovetails at several clearances | 0.20 mm |
+| Dovetail rail with a sliding shoe: 0.15 best, 0.20 and 0.25 shake | 0.15 mm per side |
+| Dovetail key dropped into a socket from above: 0.20 has slight play, 0.30 and 0.40 are looser | 0.20 mm per side |
 | Printed M12 thumb bolts and gantry bolts | Kept as the production thread |
 
 ### 4.2 Records
@@ -256,6 +315,52 @@ Ask for every guess, assumption and pair of conflicting answers as a finding.
 **[GENERAL]** When a real part fails to fit, write down the cause as a pattern, then check every other place the pattern occurs before the next print.
 
 **[PRÖS-EXAMPLE]** Three dovetail keys at 0.20 mm clearance over a 120 mm span were tight. Pressing them home broke a thin end wall. The same pattern had already been loosened on two other joints but was missed here. Before the next plate was sent, the checker ran a read-only check of every joint on it against the parts already printed.
+
+### 4.4 Starting fits, measured on one printer
+
+**[GENERAL]** Start from a measured fit, then prove it on your own printer. These come from hand tests on a Bambu Lab X2D with its standard profiles. They are starting points, not guarantees for another machine.
+
+**[GENERAL]** Record a fit with its plastic, layer height, size and depth, and say what was not tested. A clearance alone can't be reused.
+
+Clearance is per side, as drawn. A negative value means the inner part is drawn larger than the hole.
+
+PETG, 0.20 mm layers unless noted:
+
+| Joint | Start at | What the test showed |
+|---|---|---|
+| Dovetail rail, sliding shoe | 0.15 mm | 0.20 and 0.25 shake |
+| Dovetail key, dropped in from above | 0.20 mm | Slight play; 0.30 and 0.40 are looser |
+| Key that lines up two halves at a seam | 0.15 mm | No step at the seam; 0.30 is loose |
+| Beam groove over a tongue | 0.15 mm | Firm; 0.10 is too tight, 0.20 has light play |
+| Ø10 mm dowel, press fit | 0.00 mm | Holds by hand, pliers twist it out; -0.05 does not go in |
+| Ø10 mm dowel, slip fit | 0.10 mm | Comes on and off with tiny play; 0.20 and 0.30 are looser |
+| Ø71 mm round spigot in a bore (spigot at 0.24 mm layers) | 0.00 mm | Fits well; 0.10 is loose, -0.10 is a friction fit |
+| Ø71 mm round item that must drop in and lift out easily | 0.50 mm | Good; tested on a 3 mm deep ring only |
+| M12 × 2 printed thread | Bolt core 9.83 mm; nut 13.2 mm major, 10.82 mm minor | Works with the bolt printed lying or standing |
+
+PLA:
+
+| Joint | Layer (mm) | Start at | What the test showed |
+|---|---|---|---|
+| Flat insert in a pocket, 68 and 159 mm long | 0.16 | 0.00 mm | Fits; 0.2 mm over on the 159 mm length is too long |
+| Small insert printed standing, 14 to 19 mm | 0.16 | More than 0.10 mm | 0.10 is tight to very tight; 0.15 is the next try, not tested |
+| Round pocket, Ø16.3 mm item, 15 mm deep | 0.20 | 0.05 mm | Chosen after 0.00 was tight at this depth |
+| Sliding lid on V rails | 0.20 | 0.12 mm | Feels right; 0.18 is looser |
+| Pair of Ø4.1 mm pegs, 6.7 mm deep | 0.12 | 0.20 mm | A bit of play; 0 to 0.10 is too tight, 0.15 not tested |
+| Screw thread, 4 mm pitch, 2.5 turns, 45° flanks, 1.2 mm deep | 0.20 | 0.25 mm radial, 0.10 mm axial | Fits well and feels good; no other gap tested |
+| Long round bore, 136 mm, for a 35 to 35.5 mm item | 0.20 | 0.25 mm at the widest | Slides very well |
+| Ø4 mm hinge pin, printed in place | 0.20 | 0.50 mm, plus 1.0 mm beside the flap | Works well; 0.40 comes off free but is a bit stiff |
+
+**[GENERAL]** Choose the fit by how the part is used. Things handled every day must go in and out easily. A snug fit is for parts that stay put.
+- Evidence: an irregular shape 72 mm wide was "a tight fit" in a 74 mm cut-out. The cut-out that worked was 76.5 mm.
+
+**[GENERAL]** Leave less room round a bought item than feels safe.
+- Evidence: a box bay with 6 mm spare on the length and 4 mm on the width and depth was "a bit too loose". Half of that is the next starting guess, not yet tested.
+
+**[GENERAL]** Don't trust a drawn slot width until you measure it. A straight slot drawn with 0.5 mm of total play measured about 1.1 mm, while dovetails on the same plate printed true.
+
+**[GENERAL]** Don't count on a printed screw joint to be watertight.
+- Evidence: a joint that fitted well leaked with a flat TPU washer and with PTFE tape. Plan a groove for a real O-ring, and test that too.
 
 ## 5. Libraries and tools
 
@@ -305,6 +410,7 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 |---|---|---|---|
 | Bambu Studio | 02.09 | Slicing on the command line: `BambuStudio --slice 0 --outputdir <dir> <project.3mf>`; time from `result.json` (`total_predication`, seconds), grams from `filaments[].total_used_g` | Build projects from a template saved by Studio for the same printer, so filament slots and presets are right. A Studio save changes the file's hash: record which save was printed |
 | A project writer script | in-house | Turns part meshes plus slot numbers into a Studio project with process overrides | Keep per-plate overrides as recorded edits so the GUI keeps them |
+| Infill combination (a Studio process setting) | 02.09 | Prints sparse infill once every few layers to save time. On by default here | Leave it off for vase mode and for parts with no sparse infill. Slice both ways to see the saving |
 | Studio Assembly View | 02.09 | Shows the parts built into the machine, from the same project file | Set every object's `assemble_item` transform (section 2.5); it stores each mesh centred on its box, so include that offset. Test it by rebuilding the assembly from the file |
 
 ### 5.6 AI services
@@ -312,7 +418,7 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 | Service | Used for | Rules |
 |---|---|---|
 | Coding agents (one per role) | All design, checks and documents | One owner per file; briefs and reports as files |
-| A second model (Codex) | Blind reviews; automated pull-request review | Give it only the document under test |
+| A second model (Codex) | Blind reviews; automated pull-request review; part geometry on some later work | For a review, give it only the document under test. For geometry, another agent slices and checks (section 1.1) |
 | Image models: OpenAI image edits (gpt-image) and Google Gemini flash image | AI-styled brochure pictures from the project's own renders | Send only your own render: no text, paths or names. Caption results "AI-styled render". Keys as in section 6.2 |
 
 ## 6. Safety and hygiene
@@ -338,6 +444,14 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 ### 6.3 Memory and processes
 
 **[GENERAL]** Run heavy jobs (booleans on dense meshes, slicing, sweeps, test suites) under a watchdog that kills the process tree above a memory cap (4 GB here) and reports the peak.
+
+**[GENERAL]** Build the watchdog into the run itself. An agent waiting on its own runaway test can't read a message telling it to stop, and another agent may not be allowed to kill it.
+
+**[GENERAL]** Measure the memory footprint, not only the resident size. On macOS the resident size leaves out compressed and swapped pages.
+
+**[GENERAL]** Keep geometry tests small: plain fixtures without printed threads, one test at a time, and per-layer checks on the feature's own region at a few heights.
+
+**[PRÖS-EXAMPLE]** One test run grew to 20 GB, and the next to 25 GB, on a 24 GB computer, within about 90 seconds. The shared fixtures carried printed threads, about 3 million triangles, and the gap queries reached too far. The person had to stop the run by hand.
 
 **[GENERAL]** Run one heavy process at a time on a shared machine.
 
@@ -367,7 +481,7 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 
 **[GENERAL] Give every snap feature a lead-in.** Strain alone doesn't predict whether a snap can be pushed on. Square tips meeting a square face just jam, whatever the strain.
 - Add about 0.5 × 45° on both mating edges.
-- Evidence: a clip at only 1.1 % strain had to be pried on by hand. With 0.5 × 45° lead-ins the model predicts about 14 N to push it on.
+- Evidence: a snap-on part at only 1.1 % strain had to be pried on by hand. With 0.5 × 45° lead-ins the model predicts about 14 N to push it on.
 
 **[GENERAL] Print roofs that support themselves.** A bridged tunnel roof sagged and made a slot too tight for the part that had to enter it. Use a pointed (teardrop) roof on horizontal holes and slots.
 
@@ -378,6 +492,60 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 
 **[GENERAL] Hold sliding dovetails up and down.** A dovetail that slides in from above stops sideways pull-out only. Add a floor, a ceiling or a retainer where the parts must not lift apart.
 - Evidence: the carrier came apart when lifted off its rails, because its tray keys were free upward in the shoe sockets.
+
+**[GENERAL] Close the load path of every latch, gate and catch.** Something must stop the moving piece from backing away from the load.
+- Evidence: a latch printed in place turned freely but pulled out of its wall. The groove that held it was mostly cut away by windows. Check every cut that crosses a retaining groove.
+- Evidence: a click ridge on a loose barrel didn't click, because the barrel moved sideways around it. Centre the part first, or use two opposed teeth.
+- Evidence: a sliding gate ran straight through its slot when the mating part was out. Give it its own end stops and a finger grip.
+
+**[GENERAL] Grow features out of the wall at 45°.** A lug or plate that sticks out of a wall must ramp out of it, never start in mid-air. Check the tallest and deepest variants of a parametric part.
+- Ramp each feature separately: one hull over two lugs bridged the space between them.
+- Run the motion checks again. A ramp can block a moving part.
+
+**[GENERAL] Keep floors and ledges lean.** Make them no thicker than the load needs, and compare them with parts already proven.
+- Evidence: a full 4.0 mm support floor was judged too heavy on infill. Proven floors for similar loads were 2.0 to 3.2 mm.
+
+**[GENERAL] Reuse a proven lattice.** When a printed lattice wall turns out strong and light, measure it and keep it as a shared function. Keep its print direction too, so the hole roofs still support themselves.
+
+**[GENERAL] Join splits that serve no purpose.** Before keeping a split in a part, check that it helps printing or assembly. If it doesn't, print one piece.
+
+**[GENERAL] Print visible curved faces standing.** A curved face printed flat shows its layers as steps. Printed as a wall, it is smooth. Put the seam on the hidden side.
+
+**[GENERAL] Let a standing part stand on its own flat face.** Search the poses for one with a flat face on the bed and the centre of mass over it. Never let a tall part rest on a support interface alone.
+- Evidence: a thin curved part tipped back 35° onto supports came off them mid-print. Another pose gave it its own 59 mm² edge to stand on.
+
+**[GENERAL] Choose a tall part's pose by balance first, finish second.** Compare how far the centre of mass sits from the base, and how wide the part is in its first 20 mm.
+- Evidence: a tall part stood on a contact of about 1.5 mm², with its centre of mass 56 mm outside it. It failed three ways: it swayed on tree supports, its tip came off the bed, and with a pad added it tore off the pad at about 89 mm.
+- Evidence: turned to the opposite end, the same part had about half that offset and a wide section by 6 mm. It printed well.
+
+**[GENERAL] Brace a tall part on a small foot from both sides.** Tree supports push up but don't brace sideways, and their trunks crowd out the brim. Use together:
+- normal (grid) supports under the hidden faces, starting near the bed;
+- an outer brim of 8 to 10 mm;
+- a sacrificial pad modelled as part of the object and fused to the tip (16 × 16 × 0.8 mm here);
+- a slower speed (50 % here).
+
+The pad joint is still the weak link, so fix the pose first.
+
+**[GENERAL] Join the brim to a narrow foot.** Set the gap between brim and part to 0, and widen the foot if you can.
+- Evidence: a part that flares from a 5 mm foot to a 20 mm deep body fell twice at about 27 mm, peeled clean off a brim with a 0.1 mm gap. The fix in use is a reinforced foot, an 8 mm outer brim with no gap, and glue on the bed.
+
+**[GENERAL] Widen or brace slim supports.** Grid support is only as wide as the overhang above it, so a small overhang high up gets a tall, thin column. Model a tapered tower with a short support on top, change the pose, or split the part.
+
+**[GENERAL] Don't start a part on a tiny supported spot.** Give it a modelled post, and break-off ties to a foot. Add them as parts of the same object: as separate objects the slicer can refuse them for conflicting paths.
+- Evidence: a small part that started as two spots of about 0.5 and 1 mm² over a 0.28 mm support gap came off. With a post and ties it printed, and the extras snapped off well.
+
+**[GENERAL] Use a different plastic for the support interface on faces that must come clean.** PLA fuses to PLA.
+- Evidence: a PLA interface 0.2 mm under a PLA part fused across the whole supported face.
+- Evidence: a solid PETG interface with a top gap of 0 released cleanly. A support filament made for PLA is the other option. Keep the support's base in PLA and accept the filament changes.
+- Evidence: a PLA interface at a 0.28 mm gap gave a good result under two small overhangs. Keep it for faces where marks don't matter.
+
+**[GENERAL] Make flat tops truly flat.** A sculpted top that wanders by less than 1 mm crosses several layers and prints in patches. Rebuild the area flat on a layer boundary with a boolean cut and fill, then iron it. Moving vertices to a plane folded over 160 triangles.
+- Evidence: panels that wandered 0.4 to 1.0 mm put the top skin on 5 layers and printed blotchy.
+
+**[GENERAL] Tie the shells of a thick wall together.** Lightning infill grows only under top surfaces. In a wall printed as two shells with a gap, it can leave the shells unconnected. Use gyroid there.
+- Evidence: a wall sliced with 5 % lightning had no sparse infill from 32 to 210 mm. Gyroid tied it together for 62 g and 1h15 more.
+
+**[GENERAL] Keep a print-in-place mechanism in one object.** Make all its moving pieces parts of the same slicer object. As separate objects, the slicer drops each one to the plate.
 
 **[GENERAL] Use empty space on the bed.** Small hardware can print inside the open cells of a large frame part. One plate of hardware disappeared into the mold holder's cells.
 
@@ -390,6 +558,8 @@ Versions are the ones pinned in this project's script headers, lock file and CI.
 - Evidence: honeycomb and triangle sheets were much stiffer and needed more heat. The extra heat warped the flat band before the centre formed.
 
 **[GENERAL] Put the decorative face toward the mold.** The face that touches the mold becomes the outside of the formed part. In a hollow mold, print the colour face down.
+
+**[GENERAL] Keep a proven mold's own numbers.** When a mold from elsewhere already forms well, keep its shape, its gap and its sheet thickness. Fit the machine to it with an adapter and per-mold settings, not with your own design rules.
 
 **[GENERAL] Don't publish heat times you haven't measured.** Give only the plastics' forming ranges and say the times are being measured.
 
@@ -493,6 +663,7 @@ Before a file is trusted:
 - [ ] Unit tests pass for every builder touched
 - [ ] Motion sweep: 0 collisions; assembly replay: 0 failed steps
 - [ ] Stack-up re-run if any clearance changed
+- [ ] Edited meshes: edges traced end to end, diff against the last good mesh clean
 - [ ] Sliced; time and grams recorded
 - [ ] Generated documents rebuilt; every page rendered and looked at
 - [ ] Text guard clean on every shareable output
@@ -501,6 +672,9 @@ Before a print:
 
 - [ ] Every joint with an already printed part uses a fit proven on a coupon
 - [ ] No span with more than one tight key
+- [ ] Gcode read for support columns, bed contact, balance, infill and flat tops (section 3.3)
+- [ ] Supports touch hidden faces only, with an interface that releases
+- [ ] The person's own slicer edits carried over
 - [ ] The person has approved the plate
 
 After a print:
