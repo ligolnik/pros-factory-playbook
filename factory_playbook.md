@@ -232,6 +232,16 @@ Ask for every guess, assumption and pair of conflicting answers as a finding.
 
 **[GENERAL]** Test fits in the material you will print the parts in. Different plastics come out tighter or looser.
 
+**[GENERAL]** Give a coupon the real surroundings: the fence, the wall or the neighbour that will hold the part. A bare coupon can pass while the real joint fails.
+
+**[GENERAL]** Test a flat insert with a full-width open frame, not a narrow strip.
+- Evidence: 6 mm strips turned in the pocket and felt loose, which misled the test. A 1.2 mm thick braced frame with a 5 mm rim gave the right answer.
+
+**[GENERAL]** Expect a deep pocket in a solid block to come out tighter than a short gauge ring. Add about 0.1 mm to the ring's diameter.
+- Evidence: a 16.3 mm ring was snug on a 16.3 mm item. The same size as a 15 mm deep pocket was tight, so the pocket was opened to 16.4 mm.
+
+**[GENERAL]** Print a short gauge before any part that takes hours, and keep the gauges. A labelled gauge tests the next part too.
+
 **[PRÖS-EXAMPLE]** Measured on coupons, then used everywhere:
 
 | Measured | Became |
@@ -259,6 +269,52 @@ Ask for every guess, assumption and pair of conflicting answers as a finding.
 **[GENERAL]** When a real part fails to fit, write down the cause as a pattern, then check every other place the pattern occurs before the next print.
 
 **[PRÖS-EXAMPLE]** Three dovetail keys at 0.20 mm clearance over a 120 mm span were tight. Pressing them home broke a thin end wall. The same pattern had already been loosened on two other joints but was missed here. Before the next plate was sent, the checker ran a read-only check of every joint on it against the parts already printed.
+
+### 4.4 Starting fits, measured on one printer
+
+**[GENERAL]** Start from a measured fit, then prove it on your own printer. These come from hand tests on a Bambu Lab X2D with its standard profiles. They are starting points, not guarantees for another machine.
+
+**[GENERAL]** Record a fit with its plastic, layer height, size and depth, and say what was not tested. A clearance alone can't be reused.
+
+Clearance is per side, as drawn. A negative value means the inner part is drawn larger than the hole.
+
+PETG, 0.20 mm layers unless noted:
+
+| Joint | Start at | What the test showed |
+|---|---|---|
+| Dovetail rail, sliding shoe | 0.15 mm | 0.20 and 0.25 shake |
+| Dovetail key, dropped in from above | 0.20 mm | Slight play; 0.30 and 0.40 are looser |
+| Key that lines up two halves at a seam | 0.15 mm | No step at the seam; 0.30 is loose |
+| Beam groove over a tongue | 0.15 mm | Firm; 0.10 is too tight, 0.20 has light play |
+| Ø10 mm dowel, press fit | 0.00 mm | Holds by hand, pliers twist it out; -0.05 does not go in |
+| Ø10 mm dowel, slip fit | 0.10 mm | Comes on and off with tiny play; 0.20 and 0.30 are looser |
+| Ø71 mm round spigot in a bore (spigot at 0.24 mm layers) | 0.00 mm | Fits well; 0.10 is loose, -0.10 is a friction fit |
+| Ø71 mm round item that must drop in and lift out easily | 0.50 mm | Good; tested on a 3 mm deep ring only |
+| M12 × 2 printed thread | Bolt core 9.83 mm; nut 13.2 mm major, 10.82 mm minor | Works with the bolt printed lying or standing |
+
+PLA:
+
+| Joint | Layer (mm) | Start at | What the test showed |
+|---|---|---|---|
+| Flat insert in a pocket, 68 and 159 mm long | 0.16 | 0.00 mm | Fits; 0.2 mm over on the 159 mm length is too long |
+| Small insert printed standing, 14 to 19 mm | 0.16 | More than 0.10 mm | 0.10 is tight to very tight; 0.15 is the next try, not tested |
+| Round pocket, Ø16.3 mm item, 15 mm deep | 0.20 | 0.05 mm | Chosen after 0.00 was tight at this depth |
+| Sliding lid on V rails | 0.20 | 0.12 mm | Feels right; 0.18 is looser |
+| Pair of Ø4.1 mm pegs, 6.7 mm deep | 0.12 | 0.20 mm | A bit of play; 0 to 0.10 is too tight, 0.15 not tested |
+| Screw thread, 4 mm pitch, 2.5 turns, 45° flanks, 1.2 mm deep | 0.20 | 0.25 mm radial, 0.10 mm axial | Fits well and feels good; no other gap tested |
+| Long round bore, 136 mm, for a 35 to 35.5 mm item | 0.20 | 0.25 mm at the widest | Slides very well |
+| Ø4 mm hinge pin, printed in place | 0.20 | 0.50 mm, plus 1.0 mm beside the flap | Works well; 0.40 comes off free but is a bit stiff |
+
+**[GENERAL]** Choose the fit by how the part is used. Things handled every day must go in and out easily. A snug fit is for parts that stay put.
+- Evidence: an irregular shape 72 mm wide was "a tight fit" in a 74 mm cut-out. The cut-out that worked was 76.5 mm.
+
+**[GENERAL]** Leave less room round a bought item than feels safe.
+- Evidence: a box bay with 6 mm spare on the length and 4 mm on the width and depth was "a bit too loose". Half of that is the next starting guess, not yet tested.
+
+**[GENERAL]** Don't trust a drawn slot width until you measure it. A straight slot drawn with 0.5 mm of total play measured about 1.1 mm, while dovetails on the same plate printed true.
+
+**[GENERAL]** Don't count on a printed screw joint to be watertight.
+- Evidence: a joint that fitted well leaked with a flat TPU washer and with PTFE tape. Plan a groove for a real O-ring, and test that too.
 
 ## 5. Libraries and tools
 
